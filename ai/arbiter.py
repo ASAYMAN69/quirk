@@ -133,13 +133,16 @@ def decide(id_: int, evidence: str) -> dict:
 
 
 def submit_resolve(id_: int, approved: bool, reason: str) -> str:
+    base = w3.eth.get_block("latest").baseFeePerGas
+    priority = w3.to_wei("1", "gwei")
+    max_fee = base * 2 + priority
     tx = contract.functions.resolve(id_, approved, reason).build_transaction(
         {
             "from": account.address,
             "nonce": w3.eth.get_transaction_count(account.address),
             "gas": 500_000,
-            "maxFeePerGas": w3.to_wei("2", "gwei"),
-            "maxPriorityFeePerGas": w3.to_wei("1", "gwei"),
+            "maxFeePerGas": max_fee,
+            "maxPriorityFeePerGas": priority,
             "chainId": w3.eth.chain_id,
         }
     )
@@ -154,7 +157,9 @@ def main():
         sys.exit(1)
     print(f"[arbiter] watching {REACTIVE_ADDRESS} on chain {w3.eth.chain_id}")
     print(f"[arbiter] mode: {'LLM (' + OPENAI_MODEL + ')' if OPENAI_API_KEY else 'offline heuristic'}")
-    last = w3.eth.block_number
+    # Rescan recent history on startup so we don't miss a pending decision
+    # that was emitted just before the arbiter came up.
+    last = max(0, w3.eth.block_number - 300)
     seen = set()
     while True:
         try:
