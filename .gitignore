@@ -1,0 +1,18 @@
+# env / secrets
+.env
+*.key
+broadcast/
+cache/
+out/
+
+# node
+node_modules/
+
+# python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# os
+.DS_Store
